@@ -1,63 +1,79 @@
 import {
-    Controller,
-    Get,
-    Post,
-    Body,
-    Patch,
-    Param,
-    Delete,
-    HttpCode,
-    HttpStatus,
-    ParseIntPipe,
-    NotFoundException,
-  } from '@nestjs/common';
-  import { UsersService } from './users.service';
-  import { CreateUserDto } from './dto/create-user.dto';
-  import { UpdateUserDto } from './dto/update-user.dto';
-  
-  @Controller('users')
-  export class UsersController {
-    constructor(private readonly usersService: UsersService) {}
-  
-    @Post()
-    @HttpCode(HttpStatus.CREATED)
-    async create(@Body() createUserDto: CreateUserDto) {
-      return this.usersService.create(createUserDto);
-    }
-  
-    @Get()
-    async findAll() {
-      return this.usersService.findAll();
-    }
-  
-    @Get(':id')
-    async findOne(@Param('id', ParseIntPipe) id: number) {
-      const user = await this.usersService.findOne(id);
-      if (!user) {
-        throw new NotFoundException(`User with ID ${id} not found`);
-      }
-      return user;
-    }
-  
-    @Patch(':id')
-    async update(
-      @Param('id', ParseIntPipe) id: number,
-      @Body() updateUserDto: UpdateUserDto,
-    ) {
-      try {
-        return await this.usersService.update(id, updateUserDto);
-      } catch (error) {
-        throw new NotFoundException(`User with ID ${id} not found`);
-      }
-    }
-  
-    @Delete(':id')
-    @HttpCode(HttpStatus.NO_CONTENT)
-    async remove(@Param('id', ParseIntPipe) id: number) {
-      try {
-        await this.usersService.remove(id);
-      } catch (error) {
-        throw new NotFoundException(`User with ID ${id} not found`);
-      }
-    }
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  HttpCode,
+  HttpStatus,
+  ParseIntPipe,
+  UseInterceptors,
+  UploadedFile,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { UsersService } from './users.service';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { multerConfig } from '../common/config/multer.config';
+
+@Controller('users')
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+
+  // User yaratish (rasm bilan yoki rasmsiz)
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('picture', multerConfig))
+  async create(
+    @Body() createUserDto: CreateUserDto,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.usersService.create(createUserDto, file);
   }
+
+  @Get()
+  async findAll() {
+    return this.usersService.findAll();
+  }
+
+  @Get(':id')
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.usersService.findOne(id);
+  }
+
+  // Update ham rasm bilan
+  @Patch(':id')
+  @UseInterceptors(FileInterceptor('picture', multerConfig))
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateUserDto: UpdateUserDto,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.usersService.update(id, updateUserDto, file);
+  }
+
+  // Faqat rasm yuklash/yangilash
+  @Post(':id/picture')
+  @UseInterceptors(FileInterceptor('picture', multerConfig))
+  async uploadPicture(
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.usersService.uploadPicture(id, file);
+  }
+
+  // Rasmni o'chirish
+  @Delete(':id/picture')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deletePicture(@Param('id', ParseIntPipe) id: number) {
+    return this.usersService.deletePicture(id);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    return this.usersService.remove(id);
+  }
+}
