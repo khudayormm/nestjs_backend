@@ -25,18 +25,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     let message: any;
     let stack: any;
 
-    if (exception instanceof HttpException) {
-      const exceptionResponse = exception.getResponse();
-      message =
-        typeof exceptionResponse === 'string'
-          ? exceptionResponse
-          : (exceptionResponse as any).message || exception.message;
-    } else if (exception instanceof Error) {
-      message = exception.message;
-      stack = exception.stack;
-    } else {
-      message = 'Internal server error';
-    }
+
 
     // Console ga to'liq xato chiqarish
     this.logger.error(

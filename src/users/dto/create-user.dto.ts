@@ -13,7 +13,7 @@ export class CreateUserDto {
   @Transform(({ value }) => value?.toLowerCase().trim())
   email: string;
 
-  @IsOptional()
+  // @IsOptional()
   @IsString({ message: 'Name must be a string' })
   @MinLength(2, { message: 'Name must be at least 2 characters' })
   @MaxLength(50, { message: 'Name must not exceed 50 characters' })
